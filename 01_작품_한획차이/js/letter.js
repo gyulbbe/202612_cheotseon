@@ -143,7 +143,7 @@ export function composer(root, { preview, seed }) {
     $('#see', root).disabled = $('#send', root).disabled = !l;
     if (!l) { $('#view', root).innerHTML = ''; return; }
     const T = THEMES[l.bg], q = markOf(l.before, l.after);
-    $('#view', root).innerHTML = `<div class="flex h-full flex-col justify-between p-6" style="background:${T.bg};color:${T.fg}"><div class="grid flex-1 place-items-center">${textSVG(l.after, { width: 280, height: 260, marks: q.marks, variants: q.variants, cls: 'w-full' })}</div><p class="font-sys text-[15px] font-bold">${esc(l.msg)}${l.from ? `<br>${esc(l.from)}` : ''}</p></div>`;
+    $('#view', root).innerHTML = `<div class="flex h-full flex-col justify-between p-6" style="background:${T.bg};color:${T.fg}"><div class="grid min-h-0 flex-1 grid-rows-1 place-items-center">${textSVG(l.after, { width: 280, height: 260, marks: q.marks, variants: q.variants, cls: 'max-h-full w-full' })}</div><p class="mt-4 font-sys text-[15px] font-bold">${esc(l.msg)}${l.from ? `<br>${esc(l.from)}` : ''}</p></div>`;
   };
   root.onclick = (e) => {
     const t = e.target.closest('button'); if (!t) return;

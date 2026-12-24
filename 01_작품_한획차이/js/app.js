@@ -140,8 +140,8 @@ async function readLetter(letter, { preview } = {}) {
   const my = newFlow(), live = () => isLive(my), p = asPuzzle(letter), { from } = letter, msg = letter.msg || (from ? '' : '한 획이 채워졌습니다.');
   hidePage(); bar({ back: preview, center: preview ? '<span class="text-[15px] font-bold">미리 보기</span>' : '' });
   const done = `<p class="font-sys font-bold leading-snug ${msg.length > 44 ? 'text-[17px]' : 'text-[19px] sm:text-[22px]'}">${esc(msg)}${from ? `<span class="mt-1 block text-[16px]">${esc(from)}</span>` : ''}</p>
-    <div class="pointer-events-auto mt-4 flex items-center gap-2 sm:justify-center">${preview ? '<button id="done" class="pill bg-fg text-bg">편지로 돌아가기</button>' : `<a class="pill flex-1 whitespace-nowrap bg-fg px-3 text-bg sm:flex-none sm:px-6" href="${BASE}#/letter">답장 쓰기</a><a class="pill flex-1 whitespace-nowrap border-2 border-fg px-3 sm:flex-none sm:px-6" href="${BASE}#/">오늘의 문장</a>`}
-    <button id="keep" class="grid h-[52px] w-[52px] shrink-0 place-items-center rounded-full border-2 border-fg" aria-label="편지를 포스터로 저장">${icon.image.replace('<svg', '<svg class="h-6 w-6"')}</button></div>`;
+    <div class="pointer-events-auto mt-4 flex items-center gap-2 sm:justify-center side:gap-1.5">${preview ? '<button id="done" class="pill bg-fg text-bg side:flex-1 side:px-2 side:text-[15px]">편지로 돌아가기</button>' : `<a class="pill flex-1 whitespace-nowrap bg-fg px-3 text-bg sm:flex-none sm:px-6 side:flex-1 side:px-1.5 side:text-[14px]" href="${BASE}#/letter">답장 쓰기</a><a class="pill flex-1 whitespace-nowrap border-2 border-fg px-3 sm:flex-none sm:px-6 side:flex-1 side:px-1.5 side:text-[14px]" href="${BASE}#/">오늘의 문장</a>`}
+    <button id="keep" class="grid h-[52px] w-[52px] shrink-0 place-items-center rounded-full border-2 border-fg side:h-11 side:w-11" aria-label="편지를 포스터로 저장">${icon.image.replace('<svg', '<svg class="h-6 w-6"')}</button></div>`;
   reserve(done);
   const rec = await solve(p, { origin: arrive, tone: 2, lead: `<p class="text-[20px] font-bold leading-snug sm:text-[23px]">${from ? `<span class="font-sys">${esc(from)}</span> 님이 보낸 문장에` : '당신에게 온 문장에'}<br>획이 하나 빠졌습니다.</p>` });
   arrive = null;

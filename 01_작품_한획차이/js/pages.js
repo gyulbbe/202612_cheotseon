@@ -20,7 +20,7 @@ const heading = (text, cls = '', opt = {}) => `<h1 class="${cls}">${textSVG(text
 // ───────── 작은 포스터 한 장
 export function card(p, cls = '', { note = true } = {}) {
   const q = posterOf(p), m = markOf(q.before, q.after), T = THEMES[p.bg];
-  return `<span class="flex flex-col justify-between overflow-hidden ${cls}" style="background:${T.bg};color:${T.fg}"><span class="grid min-h-0 flex-1 place-items-center">${textSVG(q.after, { width: 200, height: note ? 184 : 240, marks: m.marks, variants: m.variants, cls: 'max-h-full w-full' })}</span>${note ? `<span class="mt-3 text-left text-[14px] font-bold leading-snug">${esc(p.note)}</span>` : ''}</span>`;
+  return `<span class="flex flex-col justify-between overflow-hidden ${cls}" style="background:${T.bg};color:${T.fg}"><span class="grid min-h-0 flex-1 grid-rows-1 place-items-center">${textSVG(q.after, { width: 200, height: note ? 184 : 240, marks: m.marks, variants: m.variants, cls: 'max-h-full w-full' })}</span>${note ? `<span class="mt-3 text-left text-[14px] font-bold leading-snug">${esc(p.note)}</span>` : ''}</span>`;
 }
 
 // ───────── 투표 안내: 이 단추도 한 획을 그어야 눌린다
