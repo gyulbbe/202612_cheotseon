@@ -1,0 +1,7 @@
+node_modules/
+package-lock.json
+*.log
+raw-*
+
+# 투표를 부탁하는 글은 저장소에 올리지 않고 직접 쓴다
+04_홍보물/홍보글.md

@@ -1,0 +1,100 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>그림 만들기</title>
+<style>@font-face{font-family:HanHoek;font-weight:500;src:url(/fonts/hanhoek-500.woff2)}@font-face{font-family:HanHoek;font-weight:700;src:url(/fonts/hanhoek-700.woff2)}body{margin:0}canvas{display:block}</style>
+<script type="module">
+// 대표 이미지·공유 그림·아이콘. 게임과 같은 획 엔진과 장면으로 그린다. (make-images.mjs가 부른다)
+import { drawText, markOf, wrap } from '/js/poster.js';
+import { fx } from '/js/fx.js';
+import { THEMES, HOT } from '/js/theme.js';
+
+const FONT = 'HanHoek, sans-serif', INK = '#15171d';
+const SS = 2; // 두 배로 그려서 줄인다. 겹친 획의 가장자리가 고르게 나온다
+const make = (W, H, s = SS) => { const el = document.createElement('canvas'); el.width = Math.round(W * s); el.height = Math.round(H * s); const c = el.getContext('2d'); c.scale(s, s); return [el, c]; };
+/** 장면을 (x,y,w,h) 자리에 그린다. 번져 나오는 곳은 o(절대 좌표) */
+/** u: 장면 속 조각의 크기(2면 두 배로 크게). rim: 글이 놓이는 위아래 띠 */
+function scene(c, kind, bg, x, y, w, h, o, { u = 1, t = 2.4, seed = 7, rim } = {}) {
+  const b = document.createElement('canvas');
+  c.fillStyle = THEMES[bg].bg; c.fillRect(x, y, w, h);
+  fx(b, kind, { x: (o[0] - x) / u, y: (o[1] - y) / u, size: (o[2] ?? w / 2) / u, theme: THEMES[bg], still: t, w: w / u, h: h / u, dpr: SS * u, seed, rim: rim?.map((v) => v / u) });
+  c.drawImage(b, x, y, w, h);
+}
+/** 여러 줄 글. y는 첫 줄의 밑줄 자리 */
+const say = (c, text, x, y, size, color, weight = 700, lead = 1.4) => { c.textBaseline = 'alphabetic'; c.font = `${weight} ${size}px ${FONT}`; c.fillStyle = color; text.split('|').forEach((l, i) => c.fillText(l, x, y + i * size * lead)); };
+const name = (c, right, base, w, fg) => drawText(c, '한 획 차이', { x: right - w, y: base - w * 0.28, w, h: w * 0.28, fg, marks: { 4: ['cho.k'] }, valign: 1 });
+const URL_ = 'gyulbbe.github.io/202612_cheotseon';
+const ART = {
+  /** 왼쪽 빚, 오른쪽 빛 */
+  split(W, H, { cap = true, size = 0.8 } = {}) {
+    const [el, c] = make(W, H), m = markOf('빚', '빛'), w = W / 2, pad = w * (1 - size) / 2, foot = cap ? H * 0.13 : 0;
+    c.fillStyle = INK; c.fillRect(0, 0, W, H);
+    const box = { y: H * 0.06, w: w - pad * 2, h: H * 0.88 - foot };
+    const t = drawText(make(4, 4)[1], '빛', { ...box, x: w + pad, fg: INK, marks: m.marks, variants: m.variants, valign: 0.5 });
+    scene(c, 'ray', 'y', w, 0, w, H, t.spot);
+    drawText(c, '빚', { ...box, x: pad, fg: '#fff', valign: 0.5 });
+    drawText(c, '빛', { ...box, x: w + pad, fg: INK, marks: m.marks, variants: m.variants, valign: 0.5 });
+    if (cap) { c.textBaseline = 'alphabetic'; c.font = `700 ${H * 0.058}px ${FONT}`; c.fillStyle = '#fff'; c.fillText('한 획만 그으면', pad, H - H * 0.075); c.fillStyle = INK; c.fillText('뜻이 뒤집힌다', w + pad, H - H * 0.075); }
+    return el;
+  },
+  /** 획에서 빛이 번지는 순간 */
+  flood(W, H, { r = 0.62, text = '빛', before = '빚', size = 0.92, kind = 'ray', bg = 'y' } = {}) {
+    const [el, c] = make(W, H), m = markOf(before, text), box = { x: W * (1 - size) / 2, y: H * (1 - size) / 2, w: W * size, h: H * size, valign: 0.5 };
+    const t = drawText(make(4, 4)[1], text, { ...box, fg: INK, marks: m.marks, variants: m.variants });
+    const o = t.spot;
+    c.fillStyle = INK; c.fillRect(0, 0, W, H);
+    drawText(c, text, { ...box, fg: '#fff', marks: m.marks, variants: m.variants });
+    c.save(); c.beginPath(); c.arc(o[0], o[1], r * Math.max(W, H), 0, 7); c.clip();
+    scene(c, kind, bg, 0, 0, W, H, o); drawText(c, text, { ...box, fg: THEMES[bg].fg, marks: m.marks, variants: m.variants });
+    c.restore();
+    return el;
+  },
+  /** 공유 그림: 왼쪽 큰 글자, 오른쪽 이름과 한 줄 */
+  og(W, H, { text = '빛', before = '빚', bg = 'y', kind = 'ray', title = '한 획|차이', line = '한 획만 그으면 뜻이 뒤집힙니다', marks = { 4: ['cho.k'] } } = {}) {
+    const [el, c] = make(W, H), m = markOf(before, text), box = { x: 56, y: 56, w: H - 112, h: H - 112, valign: 0.5 };
+    const t = drawText(make(4, 4)[1], text, { ...box, fg: INK, marks: m.marks, variants: m.variants });
+    scene(c, kind, bg, 0, 0, W, H, t.spot);
+    drawText(c, text, { ...box, fg: THEMES[bg].fg, marks: m.marks, variants: m.variants });
+    drawText(c, title, { x: H + 30, y: 86, w: W - H - 100, h: 300, fg: THEMES[bg].fg, marks, valign: 0 });
+    c.font = `700 34px ${FONT}`; c.fillStyle = THEMES[bg].fg; wrap(c, line, W - H - 90).forEach((l, i) => c.fillText(l, H + 30, H - 112 + i * 46));
+    return el;
+  },
+  /** 홍보 카드. after가 없으면 긋기 전(잉크빛), 있으면 그은 뒤. safe: 위아래로 비워 둘 높이 */
+  card(W, H, { before, after, bg = 'ink', kind, head = '', foot = '', url = false, safe = 0, size = 44 } = {}) {
+    const [el, c] = make(W, H), T = THEMES[after ? bg : 'ink'], m = after ? markOf(before, after) : { marks: {}, variants: {} }, pad = W * 0.075;
+    const lines = foot.split('|').length, top = safe + (head ? pad + size * 2.1 : pad), low = safe + pad + (url ? size * 1.7 : 0), bottom = low + (foot ? lines * size * 1.4 + size * 0.9 : 0);
+    const box = { x: pad, y: top, w: W - pad * 2, h: H - top - bottom, fg: T.fg, marks: m.marks, variants: m.variants, valign: 0.46 };
+    const spot = after ? drawText(make(4, 4)[1], after, box).spot : null;
+    if (after) scene(c, kind, bg, 0, 0, W, H, spot, { u: 2.5, rim: [top, bottom] }); else { c.fillStyle = T.bg; c.fillRect(0, 0, W, H); }
+    drawText(c, after ?? before, box);
+    if (head) say(c, head, pad, safe + pad + size * 0.8, size, T.fg);
+    if (foot) say(c, foot, pad, H - low - (lines - 1) * size * 1.4, size, T.fg);
+    if (url) { say(c, URL_, pad, H - safe - pad, size * 0.72, T.fg, 500); name(c, W - pad, H - safe - pad + 4, W * 0.24, T.fg); }
+    return el;
+  },
+  /** 마지막 카드: 제목과 주소 */
+  title(W, H, { bg = 'y', foot = '하루 다섯 문장.|로그인 없이 바로 할 수 있어요.', safe = 0 } = {}) {
+    const [el, c] = make(W, H), T = THEMES[bg], m = markOf('한 획|자이', '한 획|차이'), pad = W * 0.075, bottom = safe + pad + 250;
+    const box = { x: pad, y: safe + pad, w: W - pad * 2, h: H - safe - pad - bottom, fg: T.fg, marks: m.marks, variants: m.variants, valign: 0.4 };
+    scene(c, 'ray', bg, 0, 0, W, H, drawText(make(4, 4)[1], '한 획|차이', box).spot); drawText(c, '한 획|차이', box);
+    say(c, foot, pad, H - safe - pad - 128, 48, T.fg); say(c, URL_, pad, H - safe - pad, 36, T.fg, 500);
+    return el;
+  },
+  /** 앱 아이콘: ㅊ. pad는 가장자리 여백(마스크용은 크게), r은 모서리 */
+  icon(W, H, { pad = 0.17, r = 0 } = {}) {
+    const [el, c] = make(W, H), k = W * (1 - pad * 2) / 100, w = 17;
+    if (r) { c.beginPath(); c.roundRect(0, 0, W, H, W * r); c.clip(); }
+    c.fillStyle = '#ffd319'; c.fillRect(0, 0, W, H);
+    c.translate(W * pad, H * pad); c.scale(k, k); c.lineWidth = w; c.lineJoin = 'round'; c.strokeStyle = INK;
+    c.beginPath(); c.moveTo(6, 37); c.lineTo(94, 37); c.stroke();
+    c.beginPath(); c.moveTo(50, 38); c.quadraticCurveTo(48, 72, 10, 95); c.moveTo(50, 38); c.quadraticCurveTo(52, 72, 90, 95); c.stroke();
+    c.strokeStyle = HOT; c.beginPath(); c.moveTo(25, 9); c.lineTo(75, 9); c.stroke();
+    return el;
+  },
+};
+await Promise.all(['500', '700'].map((w) => document.fonts.load(`${w} 20px HanHoek`, '한 획 차이')));
+window.art = async (name, W, H, opt, type = 'image/png', q) => {
+  const [el, c] = make(W, H, 1); c.imageSmoothingQuality = 'high'; c.drawImage(ART[name](W, H, opt), 0, 0, W, H);
+  document.body.replaceChildren(el); return el.toDataURL(type, q);
+};
+document.body.dataset.ready = '1';
+</script>

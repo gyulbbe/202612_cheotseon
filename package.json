@@ -1,0 +1,15 @@
+{
+  "name": "han-hoek-chai",
+  "private": true,
+  "version": "1.0.0",
+  "description": "한 획 차이 — 한 획만 그으면 뜻이 뒤집히는 하루 다섯 문장",
+  "type": "module",
+  "scripts": {
+    "css": "tailwindcss -c tailwind.config.cjs -i 01_작품_한획차이/css/tailwind.css -o 01_작품_한획차이/css/style.css --minify",
+    "test": "node 01_작품_한획차이/tests/sentences.test.mjs && node 01_작품_한획차이/tests/engine.test.mjs",
+    "start": "node 06_제작기록/도구/serve.mjs"
+  },
+  "devDependencies": {
+    "tailwindcss": "3.4.17"
+  }
+}
