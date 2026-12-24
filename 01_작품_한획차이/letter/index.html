@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ko" data-page="letter">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>획 하나가 모자란 편지</title>
+<meta name="description" content="획 하나가 빠진 편지가 도착했어요. 한 획만 그으면 완성됩니다.">
+<meta name="theme-color" content="#15171d">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:site_name" content="한 획 차이">
+<meta property="og:title" content="획 하나가 모자란 편지가 왔어요">
+<meta property="og:description" content="한 획만 그어 완성해 주세요.">
+<meta property="og:url" content="https://gyulbbe.github.io/202612_cheotseon/letter/">
+<meta property="og:image" content="https://gyulbbe.github.io/202612_cheotseon/icons/og-letter.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="분홍 바탕에 크게 쓴 ‘행’. 새로 더한 한 획만 빨갛다.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="robots" content="noindex">
+<link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="preload" href="../fonts/hanhoek-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../css/style.css">
+<link rel="modulepreload" href="../js/app.js"><link rel="modulepreload" href="../js/play.js"><link rel="modulepreload" href="../js/stage.js"><link rel="modulepreload" href="../js/hangul.js"><link rel="modulepreload" href="../js/mutate.js"><link rel="modulepreload" href="../js/gesture.js"><link rel="modulepreload" href="../js/ink.js"><link rel="modulepreload" href="../js/type.js"><link rel="modulepreload" href="../js/fx.js"><link rel="modulepreload" href="../js/pages.js"><link rel="modulepreload" href="../js/letter.js"><link rel="modulepreload" href="../js/poster.js"><link rel="modulepreload" href="../data/sentences.js">
+</head>
+<body>
+<div id="stage" class="fixed inset-0 touch-none select-none overflow-hidden bg-ink"></div>
+<main id="hud" class="pointer-events-none fixed inset-0 z-10 flex select-none flex-col text-fg transition-colors duration-300">
+  <h1 class="sr-only">한 획 차이</h1>
+  <header id="bar" class="flex shrink-0 items-center justify-between px-3 pb-1 pt-[calc(10px+env(safe-area-inset-top))]"></header>
+  <div class="relative flex-1"></div>
+  <section id="panel" class="min-h-[186px] px-6 pb-[calc(20px+env(safe-area-inset-bottom))] pt-2 short:min-h-[150px] side:absolute side:inset-y-0 side:right-0 side:flex side:min-h-0 side:w-[44%] side:items-center side:px-4 side:pb-2 side:pt-11"></section>
+</main>
+<div id="keys" class="pointer-events-none fixed inset-0 z-10"></div>
+<main id="page" class="fixed inset-0 z-20 overflow-y-auto overflow-x-hidden bg-pale outline-none" tabindex="-1" hidden></main>
+<div id="curtain" class="pointer-events-none fixed inset-0 z-30" hidden></div>
+<div id="sheet" class="fixed inset-0 z-40 grid place-items-center" hidden></div>
+<div class="pointer-events-none fixed inset-x-0 top-[calc(12px+env(safe-area-inset-top))] z-50 flex justify-center px-6"><p id="toast" class="rounded-3xl bg-ink px-5 py-3 text-center text-[15px] font-bold text-white ring-2 ring-white" role="status" hidden></p></div>
+<p id="live" class="sr-only" aria-live="polite"></p>
+<noscript><p class="fixed inset-0 z-50 grid place-items-center bg-sun p-8 text-center text-[20px] font-bold">「한 획 차이」는 ‘빚’에 한 획을 그어 ‘빛’으로 바꾸는 한글 퍼즐입니다. 자바스크립트를 켜면 바로 시작할 수 있어요.</p></noscript>
+<script type="module" src="../js/app.js"></script>
+</body>
+</html>

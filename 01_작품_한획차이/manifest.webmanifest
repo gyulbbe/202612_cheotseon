@@ -1,0 +1,22 @@
+{
+  "name": "한 획 차이",
+  "short_name": "한 획 차이",
+  "description": "한 획만 그으면 뜻이 뒤집히는 하루 다섯 문장",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#15171d",
+  "theme_color": "#15171d",
+  "categories": ["games", "education"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-mask-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "오늘의 문장", "url": "./#/play" },
+    { "name": "편지 쓰기", "url": "./#/letter" }
+  ]
+}

@@ -1,0 +1,27 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Tailwind로 표현할 수 없는 것만 여기에 둔다: 글꼴 선언, 획(SVG)의 칠, 굽은 스크롤 여백 */
+@layer base {
+  @font-face { font-family: HanHoek; font-weight: 500; font-display: swap; src: url('../fonts/hanhoek-500.woff2') format('woff2'); }
+  @font-face { font-family: HanHoek; font-weight: 700; font-display: swap; src: url('../fonts/hanhoek-700.woff2') format('woff2'); }
+  :root { --fg: #f3f4f6; --bg: #15171d; }
+  html, body { height: 100%; touch-action: manipulation; }
+  [hidden] { display: none !important; }
+  body { @apply m-0 overflow-hidden bg-ink font-ui font-medium text-ink antialiased; overscroll-behavior: none; -webkit-tap-highlight-color: transparent; word-break: keep-all; }
+  button, a, input, textarea { @apply outline-none; }
+  [data-keys] :focus-visible { outline: 3px solid theme('colors.hot'); outline-offset: 3px; }
+  button:disabled { @apply cursor-default opacity-40; }
+}
+@layer components {
+  svg.ink { overflow: visible; }
+  .ink path { fill: currentColor; stroke: currentColor; stroke-width: 3; stroke-linejoin: round; fill-rule: evenodd; }
+  .ink .hot { color: theme('colors.hot'); }
+  .fade-in { @apply animate-fade; }
+  .pill { @apply inline-flex min-h-[52px] items-center justify-center gap-2 rounded-full px-6 text-[17px] font-bold leading-none transition-transform duration-150 active:scale-95; }
+  .pill-sm { @apply min-h-[44px] px-4 text-[15px]; }
+  .icon-btn { @apply grid h-11 w-11 place-items-center rounded-full transition-transform active:scale-90; }
+  .icon-btn svg { @apply h-6 w-6; }
+}
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: .01ms !important; animation-delay: 0s !important; transition-duration: .01ms !important; } }
