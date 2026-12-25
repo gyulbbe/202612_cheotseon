@@ -5,6 +5,7 @@
 <script type="module">
 // 대표 이미지·공유 그림·아이콘. 게임과 같은 획 엔진과 장면으로 그린다. (make-images.mjs가 부른다)
 import { drawText, markOf, wrap } from '/js/poster.js';
+import { glyph, outlines } from '/js/type.js';
 import { fx } from '/js/fx.js';
 import { THEMES, HOT } from '/js/theme.js';
 
@@ -24,16 +25,16 @@ const say = (c, text, x, y, size, color, weight = 700, lead = 1.4) => { c.textBa
 const name = (c, right, base, w, fg) => drawText(c, '한 획 차이', { x: right - w, y: base - w * 0.28, w, h: w * 0.28, fg, marks: { 4: ['cho.k'] }, valign: 1 });
 const URL_ = 'gyulbbe.github.io/202612_cheotseon';
 const ART = {
-  /** 왼쪽 빚, 오른쪽 빛 */
-  split(W, H, { cap = true, size = 0.8 } = {}) {
-    const [el, c] = make(W, H), m = markOf('빚', '빛'), w = W / 2, pad = w * (1 - size) / 2, foot = cap ? H * 0.13 : 0;
+  /** 왼쪽 빚, 오른쪽 빛. safe: 첫선 작품 페이지가 위아래를 잘라 내도 글이 남게 비워 두는 높이 */
+  split(W, H, { cap = true, size = 0.8, safe = 0 } = {}) {
+    const [el, c] = make(W, H), m = markOf('빚', '빛'), w = W / 2, pad = w * (1 - size) / 2, h = H - safe * 2, foot = cap ? h * 0.13 : 0;
     c.fillStyle = INK; c.fillRect(0, 0, W, H);
-    const box = { y: H * 0.06, w: w - pad * 2, h: H * 0.88 - foot };
+    const box = { y: safe + h * 0.06, w: w - pad * 2, h: h * 0.88 - foot };
     const t = drawText(make(4, 4)[1], '빛', { ...box, x: w + pad, fg: INK, marks: m.marks, variants: m.variants, valign: 0.5 });
     scene(c, 'ray', 'y', w, 0, w, H, t.spot);
     drawText(c, '빚', { ...box, x: pad, fg: '#fff', valign: 0.5 });
     drawText(c, '빛', { ...box, x: w + pad, fg: INK, marks: m.marks, variants: m.variants, valign: 0.5 });
-    if (cap) { c.textBaseline = 'alphabetic'; c.font = `700 ${H * 0.058}px ${FONT}`; c.fillStyle = '#fff'; c.fillText('한 획만 그으면', pad, H - H * 0.075); c.fillStyle = INK; c.fillText('뜻이 뒤집힌다', w + pad, H - H * 0.075); }
+    if (cap) { c.textBaseline = 'alphabetic'; c.font = `700 ${h * 0.058}px ${FONT}`; c.fillStyle = '#fff'; c.fillText('한 획만 그으면', pad, H - safe - h * 0.075); c.fillStyle = INK; c.fillText('뜻이 뒤집힌다', w + pad, H - safe - h * 0.075); }
     return el;
   },
   /** 획에서 빛이 번지는 순간 */
@@ -56,6 +57,30 @@ const ART = {
     drawText(c, text, { ...box, fg: THEMES[bg].fg, marks: m.marks, variants: m.variants });
     drawText(c, title, { x: H + 30, y: 86, w: W - H - 100, h: 300, fg: THEMES[bg].fg, marks, valign: 0 });
     c.font = `700 34px ${FONT}`; c.fillStyle = THEMES[bg].fg; wrap(c, line, W - H - 90).forEach((l, i) => c.fillText(l, H + 30, H - 112 + i * 46));
+    return el;
+  },
+  /** 편지 공유 그림: 새 획이 들어갈 자리를 빨간 점선으로 비워 둔다. 받는 사람이 풀 답은 보여 주지 않는다 */
+  mail(W, H, { before = '편시', after = '편지', bg = 'p' } = {}) {
+    const [el, c] = make(W, H), T = THEMES[bg], { marks, variants } = markOf(before, after);
+    c.fillStyle = T.bg; c.fillRect(0, 0, W, H);
+    const t = drawText(make(4, 4)[1], after, { x: 60, y: 40, w: W - 120, h: H - 80, fg: T.fg, marks, variants, valign: 0.5 }), ch = [...after];
+    for (const k of t.cells) {
+      c.save(); c.translate(t.x + k.x, t.y + k.y); c.scale(k.size / 100, k.size / 100); c.lineJoin = 'round';
+      const all = outlines(glyph(ch[k.index], variants[k.index])), id = marks[k.index]?.[0];
+      let slot; // 빈자리의 [왼쪽, 오른쪽, 위, 아래]
+      if (id) {
+        const n = all[id].match(/-?[\d.]+/g).map(Number), X = n.filter((_, i) => i % 2 === 0), Y = n.filter((_, i) => i % 2);
+        slot = [Math.min(...X) - 1.5, Math.max(...X) + 1.5, Math.min(...Y) - 1.5, Math.max(...Y) + 1.5];
+        c.fillStyle = HOT; c.globalAlpha = 0.24; c.fillRect(slot[0], slot[2], slot[1] - slot[0], slot[3] - slot[2]); c.globalAlpha = 1;
+      }
+      c.fillStyle = c.strokeStyle = T.fg; c.lineWidth = 3;
+      for (const [q, d] of Object.entries(all)) if (q !== id) { const o = new Path2D(d); c.fill(o, 'evenodd'); c.stroke(o); }
+      if (slot) { // 네 변을 따로 그어 점선이 모서리에서 어긋나지 않게 한다
+        const [l, r, u, b] = slot; c.strokeStyle = HOT;
+        for (const [x1, y1, x2, y2] of [[l, u, r, u], [r, u, r, b], [r, b, l, b], [l, b, l, u]]) { const len = Math.hypot(x2 - x1, y2 - y1), step = len / Math.max(1, Math.round(len / 11)); c.setLineDash([step * 0.56, step * 0.44]); c.lineDashOffset = step * 0.28; c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke(); }
+      }
+      c.restore();
+    }
     return el;
   },
   /** 홍보 카드. after가 없으면 긋기 전(잉크빛), 있으면 그은 뒤. safe: 위아래로 비워 둘 높이 */

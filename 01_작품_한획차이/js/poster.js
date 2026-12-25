@@ -22,7 +22,8 @@ export function drawText(c, text, { x, y, w, h, fg, marks = {}, variants = {}, m
     const g = glyph(ch[k.index], variants[k.index]);
     c.save(); c.translate(x0 + k.x, y0 + k.y); c.scale(k.size / 100, k.size / 100);
     if (g.text) { c.fillStyle = fg; c.font = `700 88px ${FONT}`; c.fillText(g.text, 3, 82); }
-    for (const [id, d] of Object.entries(outlines(g))) { const p = new Path2D(d); c.fillStyle = c.strokeStyle = marks[k.index]?.includes(id) ? HOT : fg; c.lineWidth = 3; c.fill(p, 'evenodd'); c.stroke(p); }
+    const red = (id) => !!marks[k.index]?.includes(id);
+    for (const [id, d] of Object.entries(outlines(g)).sort(([a], [b]) => red(a) - red(b))) { const p = new Path2D(d); c.fillStyle = c.strokeStyle = red(id) ? HOT : fg; c.lineWidth = 3; c.fill(p, 'evenodd'); c.stroke(p); }
     c.restore();
   }
   const cell = t.cells.find((k) => marks[k.index]);
@@ -64,9 +65,9 @@ export async function poster({ before, after, note, kind, bg, from }, { W = 1080
   const area = { x: pad, y: top, w: w - pad * 2, h: h - top - bottom };
   // 장면의 중심은 새 획이므로 글자 자리를 먼저 잰다
   const probe = document.createElement('canvas').getContext('2d');
-  const { spot = [w / 2, h / 2, w / 3] } = drawText(probe, after, { ...area, fg: T.fg, marks, variants });
+  const { spot = [w / 2, h / 2, w / 3], y: y0, height } = drawText(probe, after, { ...area, fg: T.fg, marks, variants });
   const back = document.createElement('canvas');
-  fx(back, kind, { x: spot[0], y: spot[1], size: spot[2], theme: T, still: t, w, h, dpr: u, seed, rim: bare ? [0, 0] : [top - 16, bottom] });
+  fx(back, kind, { x: spot[0], y: spot[1], size: spot[2], theme: T, still: t, w, h, dpr: u, seed, rim: bare ? [0, 0] : [top - 16, bottom], text: [y0, y0 + height] });
   c.fillStyle = T.bg; c.fillRect(0, 0, W, H);
   c.drawImage(back, 0, 0);
   c.scale(u, u);

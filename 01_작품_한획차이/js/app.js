@@ -11,12 +11,16 @@ import { sound, buzz } from './sound.js';
 import { $, say, tally, wordmark, icon, curtain, centerOf, showPoster, toast } from './ui.js';
 import { resultPage, bookPage, letterPage, aboutPage, voteStage } from './pages.js';
 import { decode, asPuzzle, breakLines } from './letter.js';
-import { BASE } from './config.js';
+import { BASE, BOOTH_URL, VOTE_UNTIL } from './config.js';
+
+// sw.js는 늦게 오는 파일만 옛것으로 내준다. 옛 파일과 섞여도 열리도록, 다른 파일에 새로 만든 이름은 가져다 쓰지 않는다
+const voting = () => Date.now() <= VOTE_UNTIL;
+const newYear = () => today() >= 6 && today() <= 10; // 12월 30일~1월 3일에는 편지를 새해 편지로 부른다
 
 const page = $('#page');
 const isLetter = document.documentElement.dataset.page === 'letter';
 let arrive = null; // 다음 화면이 번져 나올 자리
-let seed = null, sample = null, backTo = 0; // 놀이터에서 편지로 들고 갈 문장 · 미리 볼 편지 · 미리 보기에서 돌아올 자리
+let seed = null, sample = null, backTo = 0, reply = false; // 놀이터에서 편지로 들고 갈 문장 · 미리 볼 편지 · 미리 보기에서 돌아올 자리 · 답장을 쓰러 왔는가
 
 // ───────── 위쪽 줄
 function bar({ center = '', home = true, back = false } = {}) {
@@ -38,10 +42,13 @@ const go = (hash, origin) => { arrive = origin ?? null; if (location.hash === ha
 async function title() {
   const my = newFlow(), live = () => isLive(my);
   hidePage(); bar({ home: false });
-  setPanel(`<p class="text-[21px] font-bold leading-snug sm:text-[25px]">한 획만 그으면 뜻이 뒤집힙니다.</p>
-    <p id="msg" class="mt-1 text-[16px] leading-snug">제목에 빠진 한 획을 그어 시작하세요.</p>
+  // 다시 온 사람에게는 규칙 대신 오늘 할 일을, 놀아 본 사람에게만 투표를 보여 준다
+  const now = today(), left = store.day(now).filter((r) => !r).length, back = store.solved() > 0;
+  const [head, start] = !back ? ['한 획만 그으면 뜻이 뒤집힙니다.', '그냥 시작하기'] : !left ? ['오늘의 다섯 문장을 다 풀었어요.', '결과 보기'] : left < 5 ? [`오늘 문장이 ${['', '한', '두', '세', '네'][left]} 개 남았어요.`, '이어 풀기'] : [`${now}일째 다섯 문장이 왔어요.`, '풀러 가기'];
+  setPanel(`<p class="text-balance text-[21px] font-bold leading-snug sm:text-[25px]">${head}</p>
+    <p id="msg" class="mt-1 text-balance text-[16px] leading-snug">${left ? '제목에 빠진 한 획을 그어 시작하세요.' : '제목에 빠진 한 획을 그으면 결과를 다시 보여 드려요.'}</p>
     <div class="pointer-events-auto mt-2 flex flex-wrap items-center gap-x-[clamp(10px,3.3vw,20px)] text-[15px] font-bold sm:justify-center side:gap-x-2.5 side:text-[14px]">
-      <button id="skip" class="min-h-[44px] underline underline-offset-4">그냥 시작하기</button><a class="flex min-h-[44px] items-center" href="#/book">문장첩</a><a class="flex min-h-[44px] items-center" href="#/letter">편지</a><a class="flex min-h-[44px] items-center" href="#/free">놀이터</a><a class="flex min-h-[44px] items-center" href="#/about">소개</a></div>`);
+      <button id="skip" class="min-h-[44px] underline underline-offset-4">${start}</button><a class="flex min-h-[44px] items-center" href="#/book">문장첩</a><a class="flex min-h-[44px] items-center" href="#/letter">${newYear() ? '새해 편지' : '편지'}</a><a class="flex min-h-[44px] items-center" href="#/free">놀이터</a><a class="flex min-h-[44px] items-center" href="#/about">소개</a>${back && voting() ? `<a class="flex min-h-[44px] items-center" href="${BOOTH_URL}" target="_blank" rel="noopener">투표</a>` : ''}</div>`);
   stage.compose(['한 획|자이', '한 획|차이'], { maxWidth: 860 });
   await stage.show(0, 'ink', { origin: arrive }); arrive = null;
   if (!live()) return;
@@ -55,7 +62,7 @@ async function title() {
     if (!r.ok || r.index !== goal.index || r.m.to !== goal.to) { stage.fall(s.points, s.width); sound.no(); sound.fall(); $('#msg').textContent = '‘ㅈ’ 꼭대기, 점선 안에 그어 보세요.'; continue; }
     stage.clearHint();
     const spot = await stage.attach(r, s); if (!live()) return;
-    sound.ok(0); buzz(16);
+    sound.ok(0); sound.spread?.(); buzz(16);
     setPanel(`<p class="text-[21px] font-bold leading-snug sm:text-[25px]">바로 그 한 획입니다.</p><p class="mt-1 text-[16px]">${store.done(today()) ? '오늘의 다섯 문장은 다 풀었어요.' : `${dateText(today())}의 다섯 문장을 펼칩니다.`}</p>`);
     await stage.show(1, 'y', { origin: spot, marks: { [r.index]: [r.m.add] }, variants: { [r.index]: r.m.variants }, slow: true, effect: { kind: 'ray', x: spot[0], y: spot[1], size: 160 } });
     await wait(1100);
@@ -71,7 +78,7 @@ async function play(day, { ahead = true } = {}) {
   if (!store.practiced && ahead) { // 처음 온 사람에게는 맛보기 한 문장
     bar({ center: '<span class="text-[15px] font-bold">맛보기</span>' });
     const p = parse(PRACTICE);
-    const rec = await solve(p, { origin: arrive, gentle: true, lead: '<p class="mb-2 text-[16px] font-bold leading-snug">한 획만 더해 실마리에 맞는 말로 바꿔 보세요.</p>' });
+    const rec = await solve(p, { origin: arrive, gentle: 6500, lead: '<p class="mb-2 text-balance text-[16px] font-bold leading-snug">한 획만 더해 실마리에 맞는 말로 바꿔 보세요.</p>' });
     if (!rec) return;
     store.practiced = true;
     arrive = await after(p, '이제 오늘의 다섯 문장으로');
@@ -88,7 +95,7 @@ async function play(day, { ahead = true } = {}) {
     arrive = await after(p, last ? '결과 보기' : '다음 문장');
     if (!live()) return;
   }
-  go(`#/day/${day}/end`, arrive);
+  location.replace(`#/day/${day}/end`); // 뒤로 가기가 다 푼 문장으로 돌아와 헛돌지 않게 자리를 바꿔 넣는다. 번져 나올 자리(arrive)는 finish가 쓴다
 }
 async function finish(day) {
   const my = newFlow(), live = () => isLive(my), o = arrive; arrive = null;
@@ -126,7 +133,7 @@ async function free() {
     const c = [...text], from = c[r.index]; c[r.index] = r.m.to;
     const bg = colors[turn++ % colors.length];
     past.push({ text, bg }); text = c.join('');
-    sound.ok(past.length - 1); buzz(12);
+    sound.ok(past.length - 1); sound.spread?.(); buzz(12);
     stage.compose([text]);
     await stage.show(0, bg, { origin: spot, marks: { [r.index]: [r.m.add] }, variants: { [r.index]: r.m.variants }, effect: { kind: 'dot', x: spot[0], y: spot[1], size: 120 } });
     if (!live()) return;
@@ -139,11 +146,11 @@ async function free() {
 async function readLetter(letter, { preview } = {}) {
   const my = newFlow(), live = () => isLive(my), p = asPuzzle(letter), { from } = letter, msg = letter.msg || (from ? '' : '한 획이 채워졌습니다.');
   hidePage(); bar({ back: preview, center: preview ? '<span class="text-[15px] font-bold">미리 보기</span>' : '' });
-  const done = `<p class="font-sys font-bold leading-snug ${msg.length > 44 ? 'text-[17px]' : 'text-[19px] sm:text-[22px]'}">${esc(msg)}${from ? `<span class="mt-1 block text-[16px]">${esc(from)}</span>` : ''}</p>
-    <div class="pointer-events-auto mt-4 flex items-center gap-2 sm:justify-center side:gap-1.5">${preview ? '<button id="done" class="pill bg-fg text-bg side:flex-1 side:px-2 side:text-[15px]">편지로 돌아가기</button>' : `<a class="pill flex-1 whitespace-nowrap bg-fg px-3 text-bg sm:flex-none sm:px-6 side:flex-1 side:px-1.5 side:text-[14px]" href="${BASE}#/letter">답장 쓰기</a><a class="pill flex-1 whitespace-nowrap border-2 border-fg px-3 sm:flex-none sm:px-6 side:flex-1 side:px-1.5 side:text-[14px]" href="${BASE}#/">오늘의 문장</a>`}
+  const done = `<p class="font-sys font-bold leading-snug [overflow-wrap:anywhere] ${msg.length > 44 ? 'text-[17px]' : 'text-[19px] sm:text-[22px]'}">${esc(msg)}${from ? `<span class="mt-1 block text-[16px]">${esc(from)}</span>` : ''}</p>
+    <div class="pointer-events-auto mt-4 flex items-center gap-2 sm:justify-center side:gap-1.5">${preview ? '<button id="done" class="pill bg-fg text-bg side:flex-1 side:px-2 side:text-[15px]">편지로 돌아가기</button>' : `<a class="pill flex-1 whitespace-nowrap bg-fg px-3 text-bg sm:flex-none sm:px-6 side:flex-1 side:px-1.5 side:text-[14px]" href="${BASE}#/letter/re">답장 쓰기</a><a class="pill flex-1 whitespace-nowrap border-2 border-fg px-3 sm:flex-none sm:px-6 side:flex-1 side:px-1.5 side:text-[14px]" href="${BASE}#/play">오늘의 문장</a>`}
     <button id="keep" class="grid h-[52px] w-[52px] shrink-0 place-items-center rounded-full border-2 border-fg side:h-11 side:w-11" aria-label="편지를 포스터로 저장">${icon.image.replace('<svg', '<svg class="h-6 w-6"')}</button></div>`;
   reserve(done);
-  const rec = await solve(p, { origin: arrive, tone: 2, lead: `<p class="text-[20px] font-bold leading-snug sm:text-[23px]">${from ? `<span class="font-sys">${esc(from)}</span> 님이 보낸 문장에` : '당신에게 온 문장에'}<br>획이 하나 빠졌습니다.</p>` });
+  const rec = await solve(p, { origin: arrive, tone: 2, gentle: 9000, lead: `<p class="text-[20px] font-bold leading-snug [overflow-wrap:anywhere] sm:text-[23px]">${from ? `<span class="font-sys">${esc(from)}</span>의 편지에` : '당신에게 온 편지에'}<br>획 하나가 빠졌어요.</p><p class="mt-1 text-balance text-[16px] leading-snug">글자 위에 ${matchMedia('(pointer: fine)').matches ? '' : '손가락으로 '}한&nbsp;획을 그어 완성해 주세요.</p>` });
   arrive = null;
   if (!rec) return;
   setPanel(done);
@@ -152,8 +159,8 @@ async function readLetter(letter, { preview } = {}) {
 }
 function write() {
   newFlow();
-  const y = backTo, words = seed; backTo = 0; seed = null;
-  showPage((root) => letterPage(root, { seed: words, preview: (l, btn) => { sample = l; backTo = page.scrollTop; go('#/letter/see', centerOf(btn)); } }));
+  const y = backTo, words = seed, re = reply; backTo = 0; seed = null; reply = false;
+  showPage((root) => letterPage(root, { seed: words, reply: re, preview: (l, btn) => { sample = l; backTo = page.scrollTop; go('#/letter/see', centerOf(btn)); } }));
   if (y) page.scrollTop = y;
 }
 
@@ -166,6 +173,7 @@ function route() {
   if (name === 'play') return store.done(now) ? finish(now) : play(now);
   if (name === 'day' && n >= 1 && n <= now) return store.done(n) ? finish(n) : b === 'end' ? go(`#/day/${n}`) : play(n, { ahead: !store.practiced });
   if (name === 'book') { newFlow(); return showPage(bookPage); }
+  if (name === 'letter' && a === 're') { reply = true; return location.replace('#/letter'); }
   if (name === 'letter') return a !== 'see' ? write() : sample ? readLetter(sample, { preview: true }) : location.replace('#/letter');
   if (name === 'free') return free();
   if (name === 'about') { const my = newFlow(); showPage(aboutPage); return voteStage(() => isLive(my)); }

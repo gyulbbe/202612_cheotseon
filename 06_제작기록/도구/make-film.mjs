@@ -89,8 +89,9 @@ try {
   const pcm = raw.replace('.mp4', '.pcm'); await writeFile(raw, Buffer.from(data.video, 'base64')); await writeFile(pcm, Buffer.from(data.audio, 'base64'));
   console.log(data.marks.map((m) => m.join(' ')).join(' | '));
   const ff = (args, o = {}) => { const r = spawnSync('ffmpeg', ['-hide_banner', ...args], { maxBuffer: 1e8, ...o }); if (r.status) throw new Error(String(r.stderr)); return r; };
-  const broken = String(ff(['-v', 'error', '-i', raw, '-f', 'null', '-']).stderr).split('\n').filter((l) => l.trim() && !/monotonically/.test(l)); if (broken.length) throw new Error('녹화가 깨졌습니다. 다시 찍어 주세요.\n' + broken.slice(0, 3).join('\n'));
-  ff(['-y', '-v', 'error', '-i', raw, '-itsoffset', '0.05', '-f', 's16le', '-ar', '48000', '-ac', '1', '-i', pcm, '-map', '0:v', '-map', '1:a', '-vf', `fps=60,scale=${wide ? '1920:1080' : '1080:1920'}:flags=lanczos,format=yuv420p`, '-c:v', 'libx264', '-preset', 'medium', '-crf', '19', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', out]);
+  const broken = String(ff(['-v', 'error', '-i', raw, '-f', 'null', '-']).stderr).split('\n').filter((l) => l.trim() && !/monotonically|Last message repeated/.test(l)); if (broken.length) throw new Error('녹화가 깨졌습니다. 다시 찍어 주세요.\n' + broken.slice(0, 3).join('\n'));
+  // 멈춘 화면은 녹화되지 않아 영상이 소리보다 먼저 끝난다. 마지막 화면을 소리 끝까지 붙들어 둔다.
+  ff(['-y', '-v', 'error', '-i', raw, '-itsoffset', '0.05', '-f', 's16le', '-ar', '48000', '-ac', '1', '-i', pcm, '-map', '0:v', '-map', '1:a', '-shortest', '-vf', `fps=60,tpad=stop_mode=clone:stop_duration=2,scale=${wide ? '1920:1080' : '1080:1920'}:flags=lanczos,format=yuv420p`, '-c:v', 'libx264', '-preset', 'medium', '-crf', '19', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', out]);
   const loud = +String(ff(['-i', out, '-af', 'volumedetect', '-vn', '-f', 'null', '-']).stderr).match(/max_volume: (\S+)/)[1]; if (loud < -30) throw new Error(`소리가 비었습니다(${loud}dB)`);
   const [R, G, B] = ff(['-v', 'error', '-sseof', '-0.6', '-i', out, '-frames:v', '1', '-vf', 'crop=60:60:8:ih/2,scale=1:1', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-']).stdout; if (!(R > 235 && G > 180 && B < 140)) throw new Error(`끝 화면이 노랗지 않습니다(${R},${G},${B})`);
   console.log(`화면 온전함 · 소리 최고 ${loud}dB`);

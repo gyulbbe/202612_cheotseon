@@ -100,6 +100,7 @@ export class Stage {
       const node = S('g', { transform: `translate(${c.x} ${c.y}) scale(${c.size / 100})` }, svg), paths = {};
       if (g.text) S('text', { x: 3, y: 82, 'font-size': 88, 'font-weight': 700, fill: 'currentColor' }, node).textContent = g.text;
       for (const k in g.strokes) paths[k] = S('path', { d: outline(g.strokes[k], g.weight), ...(marks[c.index]?.includes(k) && { class: 'hot' }) }, node);
+      for (const k of marks[c.index] ?? []) if (paths[k]) node.append(paths[k]); // 더한 획이 다른 획에 덮이지 않게 맨 위로
       nodes.set(c.index, { node, paths, g });
     }
     return { el, cv, svg, nodes, text, theme, marks, variants };
@@ -119,7 +120,7 @@ export class Stage {
       const R = Math.hypot(Math.max(x, w - x), Math.max(y, h - y)) + 4;
       const run = next.el.animate([{ clipPath: `circle(0px at ${x}px ${y}px)` }, { clipPath: `circle(${R}px at ${x}px ${y}px)` }], { duration: slow ? 900 : 620, easing: 'cubic-bezier(.3,.1,.2,1)' });
       setTimeout(() => { if (latest()) this.paint(theme); }, slow ? 260 : 190);
-      setTimeout(() => next.el.querySelector('path.hot')?.animate([{ transform: 'none' }, { transform: 'scale(1.3)' }, { transform: 'none' }], { duration: 460, easing: 'ease-in-out' }), slow ? 420 : 260); // 새 획이 한 번 뛴다
+      setTimeout(() => next.el.querySelector('path.hot')?.animate([{ transform: 'none' }, { transform: 'scale(1.18)' }, { transform: 'none' }], { duration: 460, easing: 'ease-in-out' }), slow ? 420 : 260); // 새 획이 한 번 뛴다
       if (effect) this.#play(effect);
       await run.finished.catch(() => {});
     } else { this.paint(theme); if (effect) this.#play(effect); }
@@ -134,8 +135,8 @@ export class Stage {
   #play(effect, still) {
     const L = this.layer;
     L.fx = effect;
-    const i = this.insets();
-    L.stop = fx(L.cv, effect.kind, { ...effect, theme: THEMES[L.theme], still, rim: [i.top, i.bottom, i.right] });
+    const i = this.insets(), text = [Math.min(...this.cells.map((c) => c.y + c.size * 0.1)), Math.max(...this.cells.map((c) => c.y + c.size * 0.92))];
+    L.stop = fx(L.cv, effect.kind, { ...effect, theme: THEMES[L.theme], still, rim: [i.top, i.bottom, i.right], text });
   }
 
   cell(index) { return this.cells.find((c) => c.index === index); }

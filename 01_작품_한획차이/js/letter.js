@@ -1,4 +1,4 @@
-// 한 획 편지: 문장에서 획 하나를 빼고 보낸다. 내용은 주소의 # 뒤에만 담기고 어디에도 저장되지 않는다.
+// 한 획 편지: 문장에서 획 하나를 빼고 보낸다. 내용은 주소의 # 뒤에 담기고 어디에도 저장되지 않는다.
 
 import { mutations, oneStrokeApart } from './mutate.js';
 import { isHangul, decompose, compose, CHO, JUNG, JONG } from './hangul.js';
@@ -89,7 +89,7 @@ export function breakLines(text) {
 
 // ───────── 고를 수 있는 문장들: [획이 빠진 문장, 온전한 문장, 장면, 색]
 export const READY = [
-  ['새해', [['새해에는|항복하세요', '새해에는|행복하세요', 'conf', 'y'], ['나 잘될|거야', '다 잘될|거야', 'ray', 'm'], ['올해도|고상하셨어요', '올해도|고생하셨어요', 'snow', 'n'], ['목포까지|한 걸음 더', '목표까지|한 걸음 더', 'step', 's']]],
+  ['새해', [['새해에는|항복하세요', '새해에는|행복하세요', 'conf', 'y'], ['사해 복|많이|받으세요', '새해 복|많이|받으세요', 'sun', 'p'], ['나 잘될|거야', '다 잘될|거야', 'ray', 'm'], ['새해엔|부지 되세요', '새해엔|부자 되세요', 'coin', 'o'], ['목포까지|한 걸음 더', '목표까지|한 걸음 더', 'step', 's'], ['올해도|고상하셨어요', '올해도|고생하셨어요', 'snow', 'n']]],
   ['고마움', [['참|고미워', '참|고마워', 'petal', 'y'], ['늘|감시합니다', '늘|감사합니다', 'heart', 'w'], ['내겐|이미 있는|사람', '내겐|의미 있는|사람', 'ray', 'o']]],
   ['사랑', [['내일|보고 싶어', '매일|보고 싶어', 'heart', 'p'], ['너는 나의|벌이야', '너는 나의|별이야', 'star', 'n'], ['나는 너|사랑해', '나는 더|사랑해', 'heart', 'y'], ['너와|일상을|함께', '너와|일생을|함께', 'petal', 'l']]],
   ['축하', [['상일|축하해', '생일|축하해', 'conf', 'p'], ['드디어|미쳤구나', '드디어|마쳤구나', 'conf', 'm'], ['역시 네가|초고야', '역시 네가|최고야', 'pop', 'o']]],
@@ -100,9 +100,10 @@ const LOOK = { y: 'ray', s: 'bub', m: 'leaf', l: 'dot', p: 'heart', w: 'paper', 
 /** 쓰던 편지. 미리 보기나 다른 화면에 다녀와도 남아 있고, 창을 닫으면 사라진다. */
 let draft = { tab: 0, pick: 0, own: '', gap: 0, from: '', msg: '', bg: null };
 
-/** 편지 쓰기 화면. preview(편지, 단추): 받는 사람의 화면을 미리 보여 준다. seed: 놀이터에서 들고 온 문장 */
-export function composer(root, { preview, seed }) {
+/** 편지 쓰기 화면. preview(편지, 단추): 받는 사람의 화면을 미리 보여 준다. seed: 놀이터에서 들고 온 문장. reply: 받은 편지에 답하러 왔다 */
+export function composer(root, { preview, seed, reply }) {
   if (seed) draft = { ...draft, tab: 'own', own: seed.replace(/\|/g, ' '), gap: 0 };
+  else if (reply && !draft.own && !draft.msg && !draft.from) draft = { ...draft, tab: 1, pick: 0, bg: null }; // 방금 받은 문장이 그대로 골라지지 않게 ‘고마움’부터
   const s = draft;
   const options = () => (s.tab === 'own' ? gaps(breakLines(s.own)).map((g) => [g.before, breakLines(s.own), null, null, g.real]) : READY[s.tab][1]);
   const current = () => { const o = options()[s.tab === 'own' ? s.gap : s.pick]; if (!o) return null; const bg = s.bg || o[3] || 'y'; return { before: o[0], after: o[1], fx: o[2] || LOOK[bg], bg, from: s.from.trim(), msg: s.msg.trim() }; };
@@ -124,7 +125,7 @@ export function composer(root, { preview, seed }) {
         <div id="colors" class="grid grid-cols-8 gap-1.5" role="group" aria-label="번질 색"></div>
         <button id="see" class="pill border-2 border-ink">받는 화면 미리 보기</button>
         <button id="send" class="pill bg-ink text-pale">${icon.share.replace('<svg', '<svg class="h-5 w-5"')}편지 주소 보내기</button>
-        <p class="text-[14px] leading-snug">편지 내용은 주소 안에만 들어 있고, 어디에도 저장되지 않습니다.</p></aside>
+        <p class="text-[14px] leading-snug">획이 빠진 문장은 보내는 글에도 적힙니다. 나머지 내용은 주소 안에만 들어 있고, 어디에도 저장되지 않습니다.</p></aside>
     </div>`;
   const draw = () => {
     $('#tabs', root).innerHTML = [...READY.map(([n], i) => [n, i]), ['직접 쓰기', 'own']].map(([n, i]) => `<button class="pill pill-sm ${s.tab === i ? 'bg-ink text-pale' : 'border-2 border-ink'}" data-tab="${i}" aria-pressed="${s.tab === i}">${n}</button>`).join('');
@@ -151,7 +152,7 @@ export function composer(root, { preview, seed }) {
     else if (t.dataset.card) { s[s.tab === 'own' ? 'gap' : 'pick'] = +t.dataset.card; sound.tick(); drawCards(); $(`[data-card="${t.dataset.card}"]`, root).focus({ preventScroll: true }); }
     else if (t.dataset.bg) { s.bg = t.dataset.bg; sound.tick(); drawView(); $(`[data-bg="${t.dataset.bg}"]`, root).focus({ preventScroll: true }); }
     else if (t.id === 'see') preview(current(), t);
-    else if (t.id === 'send') { const l = current(); shareText(`${l.from ? l.from + ' 님이 ' : ''}획 하나가 빠진 편지를 보냈어요. 한 획만 그어 완성해 주세요.`, linkOf(l), '편지 주소를 복사했어요. 대화창에 붙여 넣으세요.'); }
+    else if (t.id === 'send') { const l = current(); shareText(`“${l.before.replace(/\|/g, ' ')}”\n앗, 획 하나를 빠뜨렸어요. 찾아서 그어 주세요.`, linkOf(l), '편지 주소를 복사했어요. 대화창에 붙여 넣으세요.'); }
   };
   root.oninput = (e) => { if (e.target.id === 'ownText') { s.own = e.target.value; s.gap = 0; drawCards(); } else if (e.target.id === 'msgText') { s.msg = e.target.value; drawView(); } else if (e.target.id === 'fromText') { s.from = e.target.value; drawView(); } };
   for (const [id, v] of [['#ownText', s.own], ['#msgText', s.msg], ['#fromText', s.from]]) $(id, root).value = v;

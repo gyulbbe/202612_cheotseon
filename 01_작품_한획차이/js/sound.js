@@ -71,17 +71,27 @@ export const sound = {
     }
     if (!brush) return;
     const t = ctx.currentTime;
-    brush.g.gain.setTargetAtTime(speed ? Math.min(0.09, 0.012 + speed * 0.004) : 0, t, speed ? 0.02 : 0.04);
+    brush.g.gain.setTargetAtTime(speed ? Math.min(0.18, 0.03 + speed * 0.01) : 0, t, speed ? 0.02 : 0.04);
     if (speed) brush.f.frequency.setTargetAtTime(1700 + Math.min(2200, speed * 90), t, 0.03);
     else { brush.s.stop(t + 0.25); brush = null; }
   },
   /** i번째 문장을 맞혔다 */
   ok(i = 0) { if (!wake()) return; const n = NOTES[Math.min(i, 4)]; tap(900, 0.22); pluck(n, 0.02, 0.55); pluck(n * 2, 0.16, 0.28); },
+  /** 새 획에서 색이 번진다: 숨처럼 부풀었다 사라지는 바람 */
+  spread() {
+    if (!wake()) return;
+    const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(), t = ctx.currentTime;
+    s.buffer = noise; f.type = 'bandpass'; f.Q.value = 0.7;
+    f.frequency.setValueAtTime(350, t); f.frequency.exponentialRampToValueAtTime(2200, t + 0.5);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.16, t + 0.28); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.85);
+    s.connect(f).connect(g).connect(out);
+    s.start(t, 0, 0.9);
+  },
   no() { if (!wake()) return; pluck(98, 0, 0.42, 0.97); tap(300, 0.2, 0.02, 0.07); },
-  fall() { if (!wake()) return; tap(520, 0.16, 0.62, 0.06); tap(420, 0.08, 0.72, 0.05); },
+  fall() { if (!wake()) return; tap(520, 0.8, 0.62, 0.06); tap(420, 0.4, 0.72, 0.05); },
   /** 다섯 문장을 모두 뒤집었다 */
   all() { if (!wake()) return; [0, 1, 2, 3, 4, 5].forEach((k, i) => pluck(NOTES[k], i * 0.11, 0.42)); [196, 293.66, 392, 587.33].forEach((f, i) => pluck(f, 0.86 + i * 0.035, 0.34)); },
-  tick() { if (!wake()) return; tap(1500, 0.12, 0, 0.03); },
+  tick() { if (!wake()) return; tap(1500, 1.8, 0, 0.03); },
 };
 
 export const buzz = (ms) => { try { navigator.vibrate?.(ms); } catch { /* 지원하지 않는 기기 */ } };

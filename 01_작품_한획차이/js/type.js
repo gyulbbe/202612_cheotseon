@@ -110,7 +110,7 @@ export function textSVG(text, { width = 320, height = 1e4, marks = {}, cls = '',
     const g = glyph(ch[c.index], variants[c.index]), red = marks[c.index] || [];
     const inner = g.text
       ? `<text x="3" y="82" font-size="88" font-weight="700" fill="currentColor">${esc(g.text)}</text>`
-      : Object.entries(outlines(g)).map(([k, d]) => `<path d="${d}"${red.includes(k) ? ' class="hot"' : ''}/>`).join('');
+      : Object.entries(outlines(g)).sort(([a], [b]) => red.includes(a) - red.includes(b)).map(([k, d]) => `<path d="${d}"${red.includes(k) ? ' class="hot"' : ''}/>`).join('');
     return `<g transform="translate(${r1(c.x)} ${r1(c.y)}) scale(${(c.size / 100).toFixed(4)})">${inner}</g>`;
   }).join('');
   const name = label ?? text.replace(/\|/g, ' ');

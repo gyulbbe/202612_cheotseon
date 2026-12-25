@@ -27,8 +27,8 @@ export const icon = {
 addEventListener('keydown', (e) => { if (/^(Tab|Enter|Arrow| )/.test(e.key)) document.documentElement.dataset.keys = ''; }, true);
 addEventListener('pointerdown', () => { delete document.documentElement.dataset.keys; }, true);
 
-// ── 正: 문장 하나에 한 획씩, 다섯이면 한 글자
-const JEONG = [[[16, 16], [84, 16]], [[53, 16], [53, 84]], [[53, 49], [81, 49]], [[27, 46], [27, 84]], [[9, 84], [91, 84]]];
+// ── 正: 문장 하나에 한 획씩, 다섯이면 한 글자. 세로획은 빨간 바닥 획 밖으로 비치지 않게 조금 짧다
+const JEONG = [[[16, 16], [84, 16]], [[53, 16], [53, 82]], [[53, 49], [81, 49]], [[27, 46], [27, 82]], [[9, 84], [91, 84]]];
 export function tally(done, { cls = '', draw = 0, delay = 0 } = {}) {
   const d = JEONG.map((p) => outline({ path: p }, 11.5));
   const n = typeof done === 'number' ? done : done.filter(Boolean).length;

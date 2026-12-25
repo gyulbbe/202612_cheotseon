@@ -55,9 +55,15 @@ const FX = {
     const f = drift(22, R, { w, h }, (o, x, y, g, t) => at(c, x, y, o.a + Math.sin(t * o.s) * 0.9, (1.1 + o.k * 1.5) * g, (q) => { q.fillStyle = o.k > 0.5 ? T.tint : T.deep; leaf(q); q.strokeStyle = T.bg; q.lineWidth = 1; q.beginPath(); q.moveTo(0, 9); q.lineTo(0, -8); q.stroke(); }));
     return (t) => f(t, t);
   },
-  star({ c, w, h, T, R, rim }) {
+  star({ c, w, h, T, R, rim, text }) {
     const L = many(34, (i) => ({ x: ((i * 0.618 + R() * 0.12) % 1) * w, y: ((i + R()) / 34) * h, k: i % 6 ? 0.35 + R() * 0.7 : 1.7 + R() * 1.5, a: R() * TAU, d: R() * 0.9 }));
-    for (const o of L) if (o.k > 1.5) { o.y = Math.min(h - rim[1] - 30, Math.max(rim[0] + 24, o.y)); o.x = Math.min(w - (rim[2] ?? 0) - 24, o.x); } // 큰 별은 글자리를 비켜난다
+    const top = rim[0] + 24, low = h - rim[1] - 30;
+    for (const o of L) if (o.k > 1.5) { // 큰 별은 글이 놓이는 띠와 큰 글자를 비켜 빈 곳에 뜬다
+      o.y = Math.min(low, Math.max(top, o.y)); o.x = Math.min(w - (rim[2] ?? 0) - 24, o.x);
+      if (!text || o.y < text[0] - 34 || o.y > text[1] + 34) continue;
+      const over = [top, text[0] - 34], under = [text[1] + 34, low], [a, b] = over[1] - over[0] > under[1] - under[0] ? over : under;
+      if (b - a < 20) o.k = 0.8; else o.y = a + (b - a) * o.d / 0.9;
+    }
     return (t) => { L.forEach((o, i) => { c.fillStyle = i % 6 ? (T.bg === '#1c2566' ? '#6d7ce0' : T.tint) : '#ffd319'; at(c, o.x, o.y, o.a * 0.1, o.k * up(t, 0.6, o.d) * (0.72 + 0.28 * Math.sin(t * 1.7 + o.a)), spark); }); };
   },
   wave({ c, w, h, T }) {
@@ -103,7 +109,7 @@ const FX = {
   },
   zzz({ c, w, h, T, R }) {
     const L = many(13, (i) => ({ d: i * 0.42, x: w * (0.1 + R() * 0.8), s: 1 + R() * 2.4, a: R() * TAU }));
-    return (t) => L.forEach((o) => { const u = ((t + 3 - o.d) % 5.5 + 5.5) % 5.5 / 5.5; c.strokeStyle = o.s > 2.1 ? T.tint : T.deep; c.lineWidth = 4; c.lineJoin = 'round'; c.lineCap = 'round'; c.globalAlpha = Math.min(1, (1 - u) * 2.2, t * 2); at(c, o.x + Math.sin(u * 7 + o.a) * 26, h * 0.98 - u * h * 0.9, -0.18, o.s * (0.6 + u), (q) => { poly(q, [[-8, -8], [8, -8], [-8, 8], [8, 8]], false); q.stroke(); }); c.globalAlpha = 1; });
+    return (t) => L.forEach((o) => { const u = ((t + 3 - o.d) % 5.5 + 5.5) % 5.5 / 5.5; c.strokeStyle = T.bg === '#1c2566' ? (o.s > 2.1 ? '#3d4bb0' : '#5b6bd0') : o.s > 2.1 ? T.tint : T.deep; c.lineWidth = 4; c.lineJoin = 'round'; c.lineCap = 'round'; c.globalAlpha = Math.min(1, (1 - u) * 2.2, t * 2); at(c, o.x + Math.sin(u * 7 + o.a) * 26, h * 0.98 - u * h * 0.9, -0.18, o.s * (0.6 + u), (q) => { poly(q, [[-8, -8], [8, -8], [-8, 8], [8, 8]], false); q.stroke(); }); c.globalAlpha = 1; });
   },
   crack({ c, w, h, x, y, T, R }) {
     const len = Math.hypot(w, h), L = many(11, (i) => { let a = i * TAU / 11 + R() * 0.4, px = x, py = y; const pts = [[x, y]]; for (let s = 0; s < 9; s++) { a += (R() - 0.5) * 0.9; px += Math.cos(a) * len * 0.09; py += Math.sin(a) * len * 0.09; pts.push([px, py]); a += (i * TAU / 11 - a) * 0.4; } return { pts, w: 2 + R() * 4 }; });
@@ -142,13 +148,13 @@ export const KINDS = Object.keys(FX);
 
 const LIFE = 16; // 초. 그 뒤에는 멈춘 그림으로 남는다(배터리)
 
-/** canvas에 장면을 튼다. rim: [위, 아래, 오른쪽] 글이 놓이는 띠의 두께. 멈추는 함수를 돌려준다. */
-export function fx(canvas, kind, { x, y, size, theme: T, still, w, h, seed = 7, dpr, rim = [0, 0] }) {
+/** canvas에 장면을 튼다. rim: [위, 아래, 오른쪽] 글이 놓이는 띠의 두께. text: 큰 글자가 차지한 [위, 아래] 자리. 멈추는 함수를 돌려준다. */
+export function fx(canvas, kind, { x, y, size, theme: T, still, w, h, seed = 7, dpr, rim = [0, 0], text }) {
   const c = canvas.getContext('2d');
   w ??= canvas.clientWidth; h ??= canvas.clientHeight;
   dpr ??= Math.min(2, window.devicePixelRatio || 1);
   canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
-  const draw = FX[kind]({ c, w, h, x: x ?? w / 2, y: y ?? h / 2, size: size ?? w / 3, T, rim, R: rng(seed), white: T.bg === '#ffffff', pink: T.bg === '#ffb8cf' });
+  const draw = FX[kind]({ c, w, h, x: x ?? w / 2, y: y ?? h / 2, size: size ?? w / 3, T, rim, text, R: rng(seed), white: T.bg === '#ffffff', pink: T.bg === '#ffb8cf' });
   const frame = (t) => { c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, w, h); c.globalAlpha = 1; draw(t); };
   if (still || calm()) { frame(typeof still === 'number' ? still : 2.6); return () => {}; }
   let run = true;

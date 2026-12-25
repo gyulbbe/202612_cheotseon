@@ -2,6 +2,7 @@
 
 import { Stage } from './stage.js';
 import { mutations } from './mutate.js';
+import { pathLength } from './ink.js';
 import { textSVG, esc } from './type.js';
 import { THEMES, beforeOf, wait } from './theme.js';
 import { store } from './store.js';
@@ -66,7 +67,10 @@ function pickStroke(index, ch) {
 let idle;
 const wordAt = (text, index) => { const c = [...text]; let a = index, b = index; while (a > 0 && !' |'.includes(c[a - 1])) a--; while (b < c.length - 1 && !' |'.includes(c[b + 1])) b++; return c.slice(a, b + 1).join('').replace(/[?!.,]/g, ''); };
 
-/** p: { before, afters, hints, note, fx, bg } → 푼 기록 { t: 그은 획, h: 받은 도움 }. 도중에 화면을 떠나면 null */
+/**
+ * p: { before, afters, hints, note, fx, bg } → 푼 기록 { t: 그은 획, h: 받은 도움 }. 도중에 화면을 떠나면 null
+ * gentle: 맛보기와 편지에서 이만큼(ms) 손을 놓고 있거나 두 번 틀릴 때마다 도움을 하나씩 저절로 연다.
+ */
 export async function solve(p, { origin, lead, gentle, tone = 0 } = {}) {
   const my = flow, live = () => my === flow;
   const texts = [p.before, ...p.afters], ladder = p.afters.length > 1;
@@ -104,22 +108,28 @@ export async function solve(p, { origin, lead, gentle, tone = 0 } = {}) {
     $('#help').onclick = () => { sound.tick(); more(); };
     $('#keysBtn').onclick = () => { picking = !picking; sound.tick(); showKeys({ visible: picking, step: s }); $('#keysBtn').textContent = picking ? '그어서 풀기' : '골라서 풀기'; if (picking) hush('획을 더할 글자를 누르세요'); };
     showKeys({ visible: false, step: s });
-    const nudge = () => { clearTimeout(idle); idle = setTimeout(() => { if (!live()) return; if (gentle && level < 2) { more(); nudge(); } else $('#help')?.classList.add('animate-nudge'); }, gentle ? 6500 : 22000); };
+    const wag = () => { const b = $('#help'); if (!b) return; b.classList.remove('animate-nudge'); void b.offsetWidth; b.classList.add('animate-nudge'); };
+    const nudge = () => { clearTimeout(idle); idle = setTimeout(() => { if (!live()) return; if (gentle && level < 2) { more(); nudge(); } else wag(); }, gentle || 22000); };
+    const coach = () => { // 거듭 틀릴 때. 오늘의 문장에서는 저절로 열지 않고 단추가 있다는 것만 알린다
+      if (gentle) { if (miss % 2 === 0 && level < 2) more(); }
+      else if (miss === 3 && !level) { wag(); hush('아래 단추가 어느 글자인지 알려 줘요'); }
+    };
     stage.ondraw = nudge; nudge();
 
     let got, raw;
     for (;;) {
       const act = await stage.stroke();
       if (!live()) return null;
-      if (act.points && act.points.length < 2 && !mutations([...texts[s]][goal.index]).some((m) => m.tap)) { hush('길게 한 획을 그어 보세요'); continue; }
+      const r = act.pick ? { ok: true, ...act.pick } : stage.read(act.points, goal), right = r.ok && r.index === goal.index && r.m.to === goal.to;
+      if (!right && act.points && pathLength(act.points) < 12) { hush('톡 치지 말고, 길게 그어 보세요'); continue; } // 누르는 놀이로 안 것이니 그은 획으로 세지 않는다
       tries++; store.addStroke();
-      const r = act.pick ? { ok: true, ...act.pick } : stage.read(act.points, goal);
       raw = act.points && act;
-      if (r.ok && r.index === goal.index && r.m.to === goal.to) { got = r; break; }
+      if (right) { got = r; break; }
       miss++;
       if (!r.ok) {
         stage.fall(act.points, act.width); sound.no(); sound.fall(); buzz(8);
         hush(miss > 1 ? '글자 가까이에 또박또박 그어 보세요' : '획이 붙을 자리를 못 찾았어요');
+        coach();
         continue;
       }
       // 규칙에는 맞지만 답은 아닌 획: 잠깐 그 말이 되어 보였다가 떨어진다
@@ -134,12 +144,14 @@ export async function solve(p, { origin, lead, gentle, tone = 0 } = {}) {
       if (!live()) return null;
       sound.fall();
       await stage.detach(r.index);
+      if (!live()) return null;
       if (level) stage.hint(level, goal);
+      coach();
     }
     clearTimeout(idle); clearKeys(); stage.clearHint();
     const spot = await stage.attach(got, raw);
     if (!live()) return null;
-    sound.ok(Math.min(4, tone + s)); buzz(16);
+    sound.ok(Math.min(4, tone + s)); sound.spread?.(); buzz(16);
     const last = s === p.afters.length - 1, cell = stage.cell(got.index);
     if (last) setPanel('');
     await stage.show(s + 1, last ? p.bg : themes[1], { origin: spot, marks: { [got.index]: [got.m.add] }, variants: { [got.index]: got.m.variants }, slow: last, effect: last && { kind: p.fx, x: spot[0], y: spot[1], size: cell.size, seed: got.m.to.charCodeAt(0) } });
